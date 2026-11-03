@@ -13,6 +13,7 @@
         --c-gray: #94a3b8;
         --ink: var(--navy); --ink-2: var(--card-title); --ink-3: var(--muted);
         --hair: #edf1f5;
+        --prev-mark: #334155;   /* өмнөх хугацааны цэг */
     }
 
     /* Толгой ба хугацааны сонголт */
@@ -32,10 +33,22 @@
     .step-label { min-width: 150px; text-align: center; font-size: 13px; font-weight: 700; color: var(--card-title); padding: 0 4px; }
     .step-today { font-size: 12px; font-weight: 700; color: var(--c-blue); text-decoration: none; padding: 6px 10px; border-radius: 8px; background: #eaf1fe; }
 
+    /* Гол үзүүлэлтийн картууд */
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .kpi {
+        display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none;
+        background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius);
+        box-shadow: var(--card-shadow); border-left: 4px solid var(--kpi);
+    }
+    .kpi:hover { background: #fafcff; }
+    .kpi-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; color: var(--kpi); background: color-mix(in srgb, var(--kpi) 12%, #fff); }
+    .kpi-label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .02em; }
+    .kpi-value { display: block; font-size: 28px; font-weight: 800; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi-pct { display: block; font-size: 12px; color: var(--ink-3); }
+
     /* Картын сүлжээ */
     .row { display: grid; gap: 14px; margin-bottom: 14px; }
-    .row-3 { grid-template-columns: 1.15fr 1.35fr .85fr; }
-    .row-3e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tile {
         background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius);
         box-shadow: var(--card-shadow); padding: 16px 16px 14px; min-width: 0; display: flex; flex-direction: column;
@@ -101,31 +114,22 @@
     .col-val { position: absolute; font-size: 11px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
     .col-label { position: absolute; top: calc(100% + 5px); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 
-    /* Тоон хайрцаг */
-    .stat-boxes { display: grid; gap: 8px; }
-    .stat-boxes.four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
-    .sbox { border: 1px solid var(--card-border); border-radius: 12px; padding: 9px 12px; text-align: center; text-decoration: none; display: block; }
-    a.sbox:hover { border-color: #c9d6e6; background: #fafcff; }
-    .sbox-label { display: block; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sbox-value { display: block; font-size: 20px; font-weight: 800; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .sbox-value.warn { color: #ea8a00; }
-    .sbox-value.good { color: #16a34a; }
-    .sbox-value.bad { color: var(--c-red); }
+
     .mini-title { font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; text-align: center; margin: 0 0 12px; }
 
     /* Өмнөх үетэй харьцуулалт (багана + цэг) */
     .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
     .cmp-legend { display: flex; gap: 14px; justify-content: flex-end; font-size: 11.5px; color: var(--ink-3); }
     .cmp-legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .cmp-legend i { width: 12px; height: 8px; border-radius: 2px; background: var(--c-blue); }
-    .cmp-legend i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c-orange); }
+    .cmp-legend i { width: 18px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--c-teal) 0 25%, var(--c-blue) 25% 50%, var(--c-orange) 50% 75%, #60a5fa 75%); }
+    .cmp-legend i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--prev-mark); }
     .hb { display: grid; grid-template-columns: minmax(70px, 36%) minmax(0, 1fr); align-items: center; gap: 10px; outline: none; }
     .hb:focus-visible { box-shadow: 0 0 0 2px var(--ink); border-radius: 4px; }
     .hb-label { font-size: 12.5px; color: var(--ink-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hb-track { position: relative; height: 14px; margin-right: 30px; }
-    .hb-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 3px 3px 0; background: var(--c-blue); min-width: 2px; }
+    .hb-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 3px 3px 0; background: var(--bar, var(--c-teal)); min-width: 2px; }
     .hb-num { position: absolute; top: 50%; transform: translateY(-50%); margin-left: 6px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-    .hb-mark { position: absolute; top: 50%; width: 9px; height: 9px; margin-left: -4.5px; transform: translateY(-50%); border-radius: 50%; background: var(--c-orange); box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+    .hb-mark { position: absolute; top: 50%; width: 9px; height: 9px; margin-left: -4.5px; transform: translateY(-50%); border-radius: 50%; background: var(--prev-mark); box-shadow: 0 0 0 2px #fff; pointer-events: none; }
     .hbs { display: grid; gap: 9px; }
 
     /* Сүүлийн хүсэлтүүд */
@@ -148,12 +152,9 @@
     .tip strong { display: block; font-size: 13px; }
     .tip span { display: block; color: rgba(255, 255, 255, .78); }
 
-    @media (max-width: 1500px) {
-        .row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
     @media (max-width: 760px) {
-        .row-3, .row-3e, .cmp-grid { grid-template-columns: 1fr; }
-        .stat-boxes.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .row-3, .cmp-grid { grid-template-columns: 1fr; }
+        .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .period-bar { margin-left: 0; width: 100%; }
         .step-label { min-width: 0; flex: 1; }
     }
@@ -173,14 +174,13 @@
     $range = $period['from'] ? ['from' => $period['from']->format('Y-m-d'), 'to' => $period['to']->format('Y-m-d')] : [];
     $list = fn (array $q = []) => route('tickets.index', $q + $range + ['status' => 'all']);
     $openList = fn (array $q = []) => route('tickets.index', $q + $range);
-    $periodUrl = fn (string $mode, ?string $date = null) => route(request()->route()->getName(), array_filter(['period' => $mode === 'all' ? null : $mode, 'date' => $date]));
+    $periodUrl = fn (string $mode, ?string $date = null) => route(request()->route()->getName(), array_filter(['period' => $mode === 'week' ? null : $mode, 'date' => $date]));
     [$curLabel, $prevLabel] = $period['compare_labels'];
 
     $palette = ['var(--c-blue)', 'var(--c-red)', 'var(--c-orange)', 'var(--c-teal)', 'var(--c-purple)', 'var(--c-pink)', 'var(--c-sky)', 'var(--c-lime)'];
     $colorize = fn (array $rows) => array_map(fn ($r, $i) => $r + ['color' => $r['label'] === 'Бусад' ? 'var(--c-gray)' : $palette[$i % count($palette)]], $rows, array_keys($rows));
 
     $systemItems = $colorize($systems);
-    $statusColors = ['new' => 'var(--c-blue)', 'assigned' => 'var(--c-purple)', 'postponed' => 'var(--c-orange)', 'returned' => 'var(--c-red)', 'closed' => 'var(--c-teal)'];
 @endphp
 
 <div class="dash">
@@ -191,12 +191,11 @@
         </div>
         <div class="period-bar">
             <nav class="seg-tabs" aria-label="Хугацаа сонгох">
-                @foreach (['all' => 'Бүгд', 'month' => 'Сар', 'week' => '7 хоног'] as $mode => $text)
+                @foreach (['week' => '7 хоног', 'month' => 'Сар'] as $mode => $text)
                     <a href="{{ $periodUrl($mode) }}" class="{{ $period['mode'] === $mode ? 'active' : '' }}" @if ($period['mode'] === $mode) aria-current="true" @endif>{{ $text }}</a>
                 @endforeach
             </nav>
-            @if ($period['mode'] !== 'all')
-                <div class="stepper">
+            <div class="stepper">
                     <a href="{{ $periodUrl($period['mode'], $period['prev']) }}" class="step-btn" aria-label="Өмнөх {{ $period['mode'] === 'month' ? 'сар' : 'долоо хоног' }}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     </a>
@@ -212,7 +211,6 @@
                         <a href="{{ $periodUrl($period['mode']) }}" class="step-today">{{ $period['mode'] === 'month' ? 'Энэ сар' : 'Энэ долоо хоног' }}</a>
                     @endunless
                 </div>
-            @endif
         </div>
         <div class="form-actions" style="margin:0">
             <a href="{{ $list() }}" class="btn btn-ghost">{{ $isAdmin ? 'Бүх хүсэлт' : ($isAssignee ? 'Ирсэн хүсэлт' : 'Миний хүсэлтүүд') }}</a>
@@ -222,24 +220,72 @@
         </div>
     </div>
 
-    {{-- 1-р мөр --}}
+    {{-- Сонгосон хугацааны гол үзүүлэлтүүд --}}
+    <div class="kpis">
+        @foreach ([
+            ['label' => 'Нийт хүсэлт', 'value' => $stats['total'], 'color' => 'var(--c-blue)', 'url' => $list(), 'icon' => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
+            ['label' => 'Хаасан', 'value' => $stats['closed'], 'color' => 'var(--c-teal)', 'url' => $openList(['status' => 'closed']), 'icon' => '<path d="M20 6 9 17l-5-5"/>'],
+            ['label' => 'Хойшлуулсан', 'value' => $stats['postponed'], 'color' => 'var(--c-orange)', 'url' => $openList(['status' => 'postponed']), 'icon' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+            ['label' => 'Буцаасан', 'value' => $stats['returned'], 'color' => 'var(--c-red)', 'url' => $openList(['status' => 'returned']), 'icon' => '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'],
+        ] as $kpi)
+            <a href="{{ $kpi['url'] }}" class="kpi" style="--kpi: {{ $kpi['color'] }}">
+                <span class="kpi-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{!! $kpi['icon'] !!}</svg></span>
+                <span>
+                    <span class="kpi-label">{{ $kpi['label'] }}</span>
+                    <span class="kpi-value">{{ number_format($kpi['value']) }}</span>
+                    <span class="kpi-pct">{{ $kpi['label'] === 'Нийт хүсэлт' ? $period['label'] : ($stats['total'] > 0 ? round($kpi['value'] / $stats['total'] * 100, 1) : 0).'%' }}</span>
+                </span>
+            </a>
+        @endforeach
+    </div>
+
+    {{-- Өмнөх хугацаатай харьцуулалт --}}
+    <div class="row">
+        <section class="tile">
+            <div class="tile-head">
+                <h3 class="tile-title"><span class="tile-sub" style="margin-top: 0">{{ $curLabel }} · {{ mb_strtolower($prevLabel) }}</span></h3>
+                <div class="cmp-legend" aria-hidden="true"><span><i></i>{{ $curLabel }}</span><span><i class="dot"></i>{{ $prevLabel }}</span></div>
+            </div>
+            <div class="cmp-grid">
+                @php $barColors = ['category' => 'var(--c-teal)', 'assignee' => 'var(--c-blue)', 'urgency' => 'var(--c-orange)', 'department' => '#60a5fa']; @endphp
+                @foreach ($compare as $key => $chart)
+                    @php $max = max(array_merge([1], array_column($chart['rows'], 'value'), array_column($chart['rows'], 'prev'))); @endphp
+                    <div style="--bar: {{ $barColors[$key] ?? 'var(--c-teal)' }}">
+                        <p class="mini-title" style="text-align:left">{{ $chart['title'] }}</p>
+                        @if (empty($chart['rows']))
+                            <div class="empty-chart">Энэ хоёр хугацаанд дуудлага алга.</div>
+                        @else
+                            <div class="hbs" role="list" aria-label="{{ $chart['title'] }}">
+                                @foreach ($chart['rows'] as $row)
+                                    @php $w = $row['value'] / $max * 100; $diff = $row['value'] - $row['prev']; @endphp
+                                    <div class="hb" role="listitem" tabindex="0"
+                                         data-tip="{{ $row['label'] }}|{{ $curLabel }}: {{ $row['value'] }}|{{ $prevLabel }}: {{ $row['prev'] }} ({{ $diff >= 0 ? '+' : '' }}{{ $diff }})">
+                                        <span class="hb-label" title="{{ $row['label'] }}">{{ $row['label'] }}</span>
+                                        <span class="hb-track">
+                                            <span class="hb-bar" style="width: {{ $w }}%"></span>
+                                            <span class="hb-num" style="left: {{ $w }}%">{{ $row['value'] }}</span>
+                                            <span class="hb-mark" style="left: {{ $row['prev'] / $max * 100 }}%" aria-hidden="true"></span>
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    </div>
+
+    {{-- Засвар ангилал, төрлийн бүтэц --}}
     <div class="row row-3">
         <section class="tile">
-            <div class="tile-head"><h3 class="tile-title">Хүсэлт ангиллаар<span class="tile-sub">Эхний 5</span></h3></div>
-            <div class="tile-body">
-                <x-dash.hbars :rows="array_map(fn ($c) => ['label' => $c['label'], 'value' => $c['total']], array_slice($categories, 0, 5))" label="Ангиллаар" />
-            </div>
-            <a href="{{ $list() }}" class="tile-link">Бүгдийг харах</a>
-        </section>
-
-        <section class="tile">
-            <div class="tile-head"><h3 class="tile-title">Систем, төхөөрөмжөөр</h3></div>
+            <div class="tile-head"><h3 class="tile-title">Засвар ангилал</h3></div>
             <div class="tile-body">
                 @if ($total === 0)
                     <div class="empty-chart">Өгөгдөл алга.</div>
                 @else
                     <div class="donut-row">
-                        <x-dash.donut :items="$systemItems" :size="128" :stroke="18" :center="number_format($total)" sub="нийт" label="Систем, төхөөрөмжөөр" />
+                        <x-dash.donut :items="$systemItems" :size="128" :stroke="18" :center="number_format($total)" sub="нийт" label="Засвар ангилал" />
                         <div class="legend">
                             @foreach ($systemItems as $it)
                                 <div class="lg with-pct"><i style="background: {{ $it['color'] }}"></i><span title="{{ $it['label'] }}">{{ $it['label'] }}</span><b>{{ number_format($it['value']) }}</b><em>{{ $it['percent'] }}%</em></div>
@@ -273,76 +319,6 @@
                         @endforeach
                     </div>
                 </div>
-            </div>
-        </section>
-    </div>
-
-    {{-- 2-р мөр --}}
-    <div class="row row-3e">
-        <section class="tile">
-            <div class="tile-head"><h3 class="tile-title">Гүйцэтгэгчээр</h3></div>
-            <div class="tile-body"><x-dash.hbars :rows="$assignees" label="Гүйцэтгэгчээр" /></div>
-        </section>
-
-        <section class="tile">
-            <div class="tile-head"><h3 class="tile-title">Шийдвэрлэсэн хугацаа<span class="tile-sub">Хоногоор</span></h3></div>
-            <div class="tile-body"><x-dash.columns :rows="$resolution" :highlight="0" :height="130" label="Шийдвэрлэсэн хугацаа" /></div>
-        </section>
-
-        <section class="tile">
-            <div class="tile-head"><h3 class="tile-title">Төлөвийн бүтэц</h3></div>
-            <div class="tile-body">
-                @php $statusItems = array_map(fn ($s) => $s + ['color' => $statusColors[$s['key']]], $statuses); @endphp
-                <div class="donut-row">
-                    <x-dash.donut :items="$statusItems" :size="112" :stroke="16" label="Төлөвийн бүтэц" />
-                    <div class="legend">
-                        @foreach ($statusItems as $it)
-                            <div class="lg"><i style="background: {{ $it['color'] }}"></i><span>{{ $it['label'] }}</span><b>{{ $it['value'] }}</b></div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    {{-- 3-р мөр --}}
-    <div class="row">
-        <section class="tile">
-            <div class="tile-head">
-                <h3 class="tile-title"><span class="tile-sub" style="margin-top: 0">{{ $curLabel }} · {{ mb_strtolower($prevLabel) }}</span></h3>
-                <div class="cmp-legend" aria-hidden="true"><span><i></i>{{ $curLabel }}</span><span><i class="dot"></i>{{ $prevLabel }}</span></div>
-            </div>
-            <div class="stat-boxes four">
-                <a href="{{ $list() }}" class="sbox"><span class="sbox-label">Ирсэн</span><span class="sbox-value">{{ number_format($movement['arrived']) }}</span></a>
-                <a href="{{ $openList(['status' => 'closed']) }}" class="sbox"><span class="sbox-label">Хаасан</span><span class="sbox-value">{{ number_format($movement['closed']) }}</span></a>
-                <div class="sbox" title="Ирсэн хасах хаасан"><span class="sbox-label">Цэвэр өөрчлөлт</span><span class="sbox-value {{ $movement['net'] > 0 ? 'bad' : 'good' }}">{{ $movement['net'] > 0 ? '+' : '' }}{{ number_format($movement['net']) }}</span></div>
-                <div class="sbox"><span class="sbox-label">Шийдвэрлэлт</span><span class="sbox-value">{{ $movement['rate'] }}%</span></div>
-            </div>
-            <div class="cmp-grid">
-                @foreach ($compare as $chart)
-                    @php $max = max(array_merge([1], array_column($chart['rows'], 'value'), array_column($chart['rows'], 'prev'))); @endphp
-                    <div>
-                        <p class="mini-title" style="text-align:left">{{ $chart['title'] }}</p>
-                        @if (empty($chart['rows']))
-                            <div class="empty-chart">Энэ хоёр хугацаанд дуудлага алга.</div>
-                        @else
-                            <div class="hbs" role="list" aria-label="{{ $chart['title'] }}">
-                                @foreach ($chart['rows'] as $row)
-                                    @php $w = $row['value'] / $max * 100; $diff = $row['value'] - $row['prev']; @endphp
-                                    <div class="hb" role="listitem" tabindex="0"
-                                         data-tip="{{ $row['label'] }}|{{ $curLabel }}: {{ $row['value'] }}|{{ $prevLabel }}: {{ $row['prev'] }} ({{ $diff >= 0 ? '+' : '' }}{{ $diff }})">
-                                        <span class="hb-label" title="{{ $row['label'] }}">{{ $row['label'] }}</span>
-                                        <span class="hb-track">
-                                            <span class="hb-bar" style="width: {{ $w }}%"></span>
-                                            <span class="hb-num" style="left: {{ $w }}%">{{ $row['value'] }}</span>
-                                            <span class="hb-mark" style="left: {{ $row['prev'] / $max * 100 }}%" aria-hidden="true"></span>
-                                        </span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                @endforeach
             </div>
         </section>
     </div>

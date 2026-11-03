@@ -3,34 +3,35 @@
 @section('styles')
     .shell { display: flex; min-height: 100vh; }
     .sidebar {
-        width: 248px; flex-shrink: 0; background: #fff; border-right: 1px solid #dfe6ef;
+        width: 248px; flex-shrink: 0; background: #EAF2FF; border-right: 1px solid #D6E2F5;
         display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
     }
-    .sidebar .brand { padding: 0 20px; height: 64px; border-bottom: 1px solid #e8edf3; }
+    /* Лого, байгууллагын нэр: цэсний дэвсгэртэй ижил, лого ба нэрийн хооронд босоо зураас */
+    .sidebar .brand { padding: 0 18px; height: 64px; gap: 12px; border-bottom: 1px solid #D6E2F5; }
+    .sidebar .brand-divider { width: 1px; align-self: stretch; margin: 13px 0; background: #b9cbe8; flex-shrink: 0; }
     .nav { padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
-    .nav-label { font-size: 11px; font-weight: 700; color: #8a94a3; text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; }
     .nav-item {
         display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 6px;
         font: inherit; font-size: 14px; font-weight: 500; color: var(--text); text-decoration: none; text-align: left;
         background: transparent; border: 0; cursor: pointer; transition: background .15s, color .15s;
     }
-    .nav-item svg { flex-shrink: 0; color: #7a8698; }
-    .nav-item:hover { background: #f1f5fa; }
-    .nav-item.active { background: #e8f0fe; color: var(--primary); font-weight: 600; }
+    .nav-item svg { flex-shrink: 0; color: #5f7396; }
+    .nav-item:hover { background: #dce8fc; }
+    .nav-item.active { background: #fff; color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 42, 85, .08); }
     .nav-item.active svg { color: var(--primary); }
     .nav-item.parent-active { color: var(--primary); font-weight: 600; }
     .nav-item.parent-active svg { color: var(--primary); }
     .nav-item .chevron { margin-left: auto; transition: transform .2s; }
     .nav-group.open .chevron { transform: rotate(180deg); }
-    .submenu { display: none; flex-direction: column; gap: 2px; margin: 2px 0 4px 21px; padding-left: 12px; border-left: 1px solid #e2e8f0; }
+    .submenu { display: none; flex-direction: column; gap: 2px; margin: 2px 0 4px 21px; padding-left: 12px; border-left: 1px solid #c9d9f2; }
     .nav-group.open .submenu { display: flex; }
     .submenu a {
         padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--muted); text-decoration: none;
         transition: background .15s, color .15s;
     }
-    .submenu a:hover { background: #f1f5fa; color: var(--text); }
+    .submenu a:hover { background: #dce8fc; color: var(--text); }
     .nav-count { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
-    .submenu a.active { background: #e8f0fe; color: var(--primary); font-weight: 600; }
+    .submenu a.active { background: #fff; color: var(--primary); font-weight: 600; }
 
     /* Дээд мөрний баруун тал: хэрэглэгч, гарах */
     .topbar-user { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -197,7 +198,7 @@
     ];
     $settingsOpen = request()->routeIs('settings.*');
     // МАБ-ын хандах эрхийн хүсэлтээс энэ хэрэглэгчийн батлах ёстой нь
-    $mabAwaiting = \App\Models\AccessRequest::awaiting($user)->count();
+    $mabAwaiting = \App\Models\AccessRequest::awaiting($user)->count() + \App\Models\CameraRequest::awaiting($user)->count();
 @endphp
 
 @section('content')
@@ -205,13 +206,11 @@
     <aside class="sidebar">
         <a href="{{ url('/') }}" class="brand">
             @include('partials.brand-logo')
-            <span>
-                <div class="brand-name">Диспетчерийн үндэсний төв</div>
-            </span>
+            <span class="brand-divider" aria-hidden="true"></span>
+            <span class="brand-name">Диспетчерийн үндэсний төв</span>
         </a>
 
         <nav class="nav">
-            <div class="nav-label">Цэс</div>
             <a href="{{ route($dashboardRoute) }}" class="nav-item {{ request()->routeIs($dashboardRoute) ? 'active' : '' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
                 Хянах самбар
@@ -221,7 +220,13 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
                 {{ $user->isAdmin() ? 'Хүсэлт илгээх' : ($user->isAssignee() ? 'Ирсэн хүсэлт' : 'Миний хүсэлтүүд') }}
             </a>
-            <a href="{{ route('access-requests.index') }}" class="nav-item {{ request()->routeIs('access-requests.*') ? 'active' : '' }}">
+            @if ($user->isAdmin() || $user->isAssignee())
+                <a href="{{ route('reports.tickets') }}" class="nav-item {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v2M11 11v6M15 7v10M19 12v5"/></svg>
+                    Тайлан
+                </a>
+            @endif
+            <a href="{{ route('access-requests.index') }}" class="nav-item {{ request()->routeIs('access-requests.*', 'camera-requests.*') ? 'active' : '' }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 МАБ
                 @if ($mabAwaiting > 0) <span class="nav-count" title="Батлах хүсэлт">{{ $mabAwaiting }}</span> @endif

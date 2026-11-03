@@ -17,12 +17,7 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    /** Ангиллын картын дээд тоо, үлдсэнийг «Бусад» болгоно */
-    private const MAX_CATEGORY_CARDS = 8;
-
-    /** Харьцуулах хугацаа (хоног) ба график бүрийн дээд мөрийн тоо */
-    private const WINDOW_DAYS = 30;
-
+    /** Харьцуулах график бүрийн дээд мөрийн тоо */
     private const TOP_BARS = 5;
 
     public function __invoke(Request $request): View
@@ -42,6 +37,7 @@ class DashboardController extends Controller
             'open' => (int) collect(Ticket::OPEN_STATUSES)->sum(fn ($s) => $byStatus[$s] ?? 0),
             'unassigned' => (int) ($byStatus['new'] ?? 0),
             'postponed' => (int) ($byStatus['postponed'] ?? 0),
+            'returned' => (int) ($byStatus['returned'] ?? 0),
             'closed' => (int) ($byStatus['closed'] ?? 0),
             // Хойшлуулсан бол шинэ хугацаагаар, бусад нь хүссэн хугацаагаар
             'overdue' => $tickets()->whereIn('status', Ticket::OPEN_STATUSES)->where(fn ($q) => $q
@@ -55,10 +51,9 @@ class DashboardController extends Controller
             'stats' => $stats,
             'types' => $this->breakdown($tickets, 'type', Ticket::TYPES, $total),
             'urgencies' => $this->breakdown($tickets, 'urgency', Ticket::URGENCIES, $total),
-            'categories' => $this->categories($user, $period),
             'compare' => $this->compare($visible, $period),
             'recent' => $tickets()->with(['user', 'assignee', 'coAssignee', 'handler', 'repairType', 'repairCategory'])->latest('id')->limit(8)->get(),
-        ] + $this->details($tickets, $visible, $period, $byStatus));
+        ] + $this->details($tickets, $visible, $period));
     }
 
     /**
@@ -67,11 +62,11 @@ class DashboardController extends Controller
      * @param  \Closure(): Builder  $tickets  сонгосон хугацаанд ирсэн
      * @param  \Closure(): Builder  $visible  бүх харагдах
      */
-    private function details(\Closure $tickets, \Closure $visible, array $period, $byStatus): array
+    private function details(\Closure $tickets, \Closure $visible, array $period): array
     {
         $now = now();
         $rows = $tickets()
-            ->with(['user:id,department_id', 'repairCategory:id,name', 'assignee:id,name'])
+            ->with(['user:id,department_id', 'repairCategory:id,name'])
             ->get(['id', 'user_id', 'assignee_id', 'repair_category_id', 'status', 'due_at', 'postponed_until', 'created_at', 'closed_at']);
         $total = $rows->count();
         $open = $rows->whereIn('status', Ticket::OPEN_STATUSES);
@@ -87,21 +82,6 @@ class DashboardController extends Controller
 
             return $items->all();
         };
-
-        // Хоногийн бүлэглэл (гистограм)
-        $buckets = fn () => ['0–1' => 0, '1–3' => 0, '3–7' => 0, '7–14' => 0, '14+' => 0];
-        $bucketOf = fn (float $days) => match (true) {
-            $days < 1 => '0–1', $days < 3 => '1–3', $days < 7 => '3–7', $days < 14 => '7–14', default => '14+',
-        };
-
-        $resolution = $buckets();
-        foreach ($rows->where('status', 'closed')->filter(fn ($t) => $t->closed_at) as $t) {
-            $resolution[$bucketOf($t->created_at->diffInMinutes($t->closed_at) / 1440)]++;
-        }
-        $daysOpen = $buckets();
-        foreach ($open as $t) {
-            $daysOpen[$bucketOf($t->created_at->diffInMinutes($now) / 1440)]++;
-        }
 
         $deptNames = Department::pluck('name', 'id');
         $deadline = fn (Ticket $t) => $t->status === 'postponed' ? $t->postponed_until : $t->due_at;
@@ -121,31 +101,14 @@ class DashboardController extends Controller
                 }
             });
 
-        // Сонгосон хугацаанд хаагдсан (хэзээ ирсэнээс үл хамааран)
-        $closedInPeriod = $visible()->where('status', 'closed')
-            ->when($period['from'], fn ($q) => $q->whereBetween('closed_at', [$period['from'], $period['to']]))
-            ->count();
-
         return [
-            'statuses' => collect(Ticket::STATUSES)->map(fn ($label, $key) => [
-                'key' => $key, 'label' => $label, 'value' => (int) ($byStatus[$key] ?? 0), 'percent' => $share((int) ($byStatus[$key] ?? 0)),
-            ])->values()->all(),
             'systems' => $top($rows->groupBy(fn ($t) => $t->repairCategory?->name ?? 'Систем заагаагүй')->map->count(), 7),
-            'assignees' => $top($rows->groupBy(fn ($t) => $t->assignee?->name ?? 'Хуваарилаагүй')->map->count(), 6),
             'departments' => $top($rows->groupBy(fn ($t) => $deptNames[$t->user?->department_id] ?? 'Тодорхойгүй')->map->count(), 7),
-            'resolution' => collect($resolution)->map(fn ($v, $k) => ['label' => $k, 'value' => $v])->values()->all(),
-            'daysOpen' => collect($daysOpen)->map(fn ($v, $k) => ['label' => $k, 'value' => $v])->values()->all(),
             'monthly' => array_values($monthly),
             'risk' => [
                 'overdue' => $open->filter(fn ($t) => $deadline($t)?->isPast())->count(),
                 'due_today' => $open->filter(fn ($t) => ($d = $deadline($t)) && $d->isFuture() && $d->lte($now->copy()->addDay()))->count(),
                 'postponed' => $open->where('status', 'postponed')->count(),
-            ],
-            'movement' => [
-                'arrived' => $total,
-                'closed' => $closedInPeriod,
-                'net' => $total - $closedInPeriod,
-                'rate' => $total > 0 ? round($rows->where('status', 'closed')->count() / $total * 100, 1) : 0.0,
             ],
         ];
     }
@@ -182,7 +145,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Сүүлийн 30 хоногийг өмнөх 30 хоногтой харьцуулсан баганууд.
+     * Сонгосон 7 хоног/сарыг өмнөхтэй нь харьцуулсан баганууд.
      *
      * @param  \Closure(): Builder  $tickets
      * @return array<string, array{title: string, rows: list<array{label: string, value: int, prev: int}>}>
@@ -207,7 +170,7 @@ class DashboardController extends Controller
             $cur = $current->groupBy($key)->map->count();
             $prev = $previous->groupBy($key)->map->count();
 
-            // Тогтмол дараалалгүй бол сүүлийн 30 хоногоор ихээс бага руу эрэмбэлнэ
+            // Тогтмол дараалалгүй бол сонгосон хугацааны тоогоор ихээс бага руу эрэмбэлнэ
             $keys = $order ?? $cur->keys()->merge($prev->keys())->unique()
                 ->sortByDesc(fn ($k) => ($cur[$k] ?? 0) * 10000 + ($prev[$k] ?? 0))
                 ->take(self::TOP_BARS)
@@ -232,12 +195,12 @@ class DashboardController extends Controller
     }
 
     /**
-     * Хугацааны сонголт: all (бүгд) | month (?date=2026-10) | week (?date=2026-10-12, Даваа гараг).
-     * Харьцуулалт: сар/долоо хоногийг өмнөх сар/долоо хоногтой, «бүгд» үед сүүлийн 30 хоногийг өмнөх 30 хоногтой.
+     * Хугацааны сонголт: week (анхдагч, ?date=2026-10-12 Даваа гараг) | month (?date=2026-10).
+     * Харьцуулалт: сонгосон сар/долоо хоногийг өмнөх сар/долоо хоногтой.
      */
     private function period(Request $request): array
     {
-        $mode = in_array($request->query('period'), ['month', 'week'], true) ? $request->query('period') : 'all';
+        $mode = $request->query('period') === 'month' ? 'month' : 'week';
         $date = (string) $request->query('date');
 
         try {
@@ -247,21 +210,6 @@ class DashboardController extends Controller
         }
 
         $now = CarbonImmutable::now();
-
-        if ($mode === 'all') {
-            return [
-                'mode' => 'all',
-                'from' => null,
-                'to' => null,
-                'label' => 'Бүх хугацаа',
-                'compare' => [
-                    'current' => [$now->subDays(self::WINDOW_DAYS), $now],
-                    'previous' => [$now->subDays(self::WINDOW_DAYS * 2), $now->subDays(self::WINDOW_DAYS)],
-                ],
-                'compare_labels' => ['Сүүлийн 30 хоног', 'Өмнөх 30 хоног'],
-            ];
-        }
-
         $isMonth = $mode === 'month';
         $from = $isMonth ? $anchor->startOfMonth() : $anchor->startOfWeek(CarbonImmutable::MONDAY);
         $to = $isMonth ? $from->endOfMonth() : $from->endOfWeek(CarbonImmutable::SUNDAY);
@@ -291,33 +239,5 @@ class DashboardController extends Controller
                 ? [$isCurrent ? 'Энэ сар' : 'Сонгосон сар', 'Өмнөх сар']
                 : [$isCurrent ? 'Энэ долоо хоног' : 'Сонгосон долоо хоног', 'Өмнөх долоо хоног'],
         ];
-    }
-
-    /** Ангилал (засварын төрөл) бүрийн харагдах дуудлагын тоо, ихээс бага руу */
-    private function categories(User $user, array $period): array
-    {
-        $scope = fn ($q) => $q->visibleTo($user)
-            ->when($period['from'], fn ($q) => $q->whereBetween('created_at', [$period['from'], $period['to']]));
-
-        $rows = RepairType::query()
-            ->withCount([
-                'tickets as total' => $scope,
-                'tickets as open' => fn ($q) => $scope($q)->whereIn('status', Ticket::OPEN_STATUSES),
-            ])
-            ->get()
-            ->filter(fn ($t) => $t->total > 0)
-            ->sortByDesc('total')
-            ->values();
-
-        $items = $rows->take(self::MAX_CATEGORY_CARDS)
-            ->map(fn ($t) => ['id' => $t->id, 'label' => $t->name, 'total' => (int) $t->total, 'open' => (int) $t->open])
-            ->all();
-
-        $rest = $rows->slice(self::MAX_CATEGORY_CARDS);
-        if ($rest->isNotEmpty()) {
-            $items[] = ['id' => null, 'label' => 'Бусад', 'total' => (int) $rest->sum('total'), 'open' => (int) $rest->sum('open')];
-        }
-
-        return $items;
     }
 }

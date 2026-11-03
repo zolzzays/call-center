@@ -58,11 +58,8 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $urgencies['normal']['total']);
         $this->assertSame(1, $urgencies['normal']['closed']);
 
-        $categories = $response->viewData('categories');
-        $this->assertSame(['Скада', 'Сүлжээ'], array_column($categories, 'label'));
-        $this->assertSame([3, 2], array_column($categories, 'total'));
-
         $response->assertSee('Засварын дуудлага')
+            ->assertDontSee('Хүсэлт ангиллаар')
             ->assertSee('Нэмэлт, өөрчлөлтийн хүсэлт')
             ->assertSee('Нэн яаралтай')
             ->assertSee('Скада');
@@ -99,10 +96,9 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $response->viewData('types')['change']['total']);
         $this->assertSame(1, $response->viewData('urgencies')['critical']['total']);
         $this->assertSame(0, $response->viewData('urgencies')['urgent']['total']);
-        $this->assertSame(['Скада'], array_column($response->viewData('categories'), 'label'));
 
         $response->assertSee('Таны илгээсэн хүсэлтийн үзүүлэлт')
-            ->assertSee('Төлөвийн бүтэц')
+            ->assertSee('Төрлийн бүтэц')
             ->assertDontSee('Яаралтай байдлаар')
             ->assertSee($mine->number)
             ->assertDontSee($theirs->number)
@@ -127,26 +123,31 @@ class DashboardTest extends TestCase
             ->assertDontSee('href="'.route('tickets.create').'"', false);
     }
 
-    public function test_last_30_days_compared_with_previous_30_days(): void
+    public function test_default_is_this_week_compared_with_previous_week(): void
     {
         $type = RepairType::create(['name' => 'Скада']);
 
-        $this->travelTo(now()->subDays(45));
+        $this->travelTo(now()->setDate(2026, 9, 1)); // 7 хоногийн гадна
+        $this->ticket(['repair_type_id' => $type->id, 'urgency' => 'normal']);
+        $this->travelTo(now()->setDate(2026, 10, 7)); // өмнөх 7 хоног
         $this->ticket(['repair_type_id' => $type->id, 'urgency' => 'urgent']);
-        $this->travelBack();
+        $this->travelTo(now()->setDate(2026, 10, 14)->setTime(10, 0)); // Лхагва
         $this->ticket(['repair_type_id' => $type->id, 'urgency' => 'critical']);
         $this->ticket(['repair_type_id' => $type->id, 'urgency' => 'critical']);
 
         $response = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk();
         $compare = $response->viewData('compare');
 
+        $this->assertSame('week', $response->viewData('period')['mode']);
+        $this->assertSame(2, $response->viewData('stats')['total']);
         $this->assertSame([['label' => 'Скада', 'value' => 2, 'prev' => 1]], $compare['category']['rows']);
         $this->assertSame(['Нэн яаралтай', 'Яаралтай', 'Энгийн'], array_column($compare['urgency']['rows'], 'label'));
         $this->assertSame([2, 0, 0], array_column($compare['urgency']['rows'], 'value'));
         $this->assertSame([0, 1, 0], array_column($compare['urgency']['rows'], 'prev'));
         $this->assertSame('Хуваарилаагүй', $compare['assignee']['rows'][0]['label']);
 
-        $response->assertSee('Сүүлийн 30 хоног')->assertSee('Өмнөх 30 хоног')->assertSee('Төлөв');
+        $response->assertSee('Энэ долоо хоног')->assertSee('Өмнөх долоо хоног')->assertSee('Төлөв')
+            ->assertSee('7 хоног')->assertSee('Сар')->assertDontSee('>Бүгд</a>', false);
     }
 
     public function test_dashboard_filters_by_month_and_compares_with_previous_month(): void
@@ -178,9 +179,35 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $response->viewData('stats')['total']);
         $this->assertSame('2026-10', $response->viewData('period')['next']);
 
-        // Буруу утгыг үл тоомсорлож бүх хугацааг харуулна
-        $this->assertSame(3, $this->actingAs($admin)->get('/admin?period=year')->viewData('stats')['total']);
+        // Буруу утгыг үл тоомсорлож: үл мэдэх хугацаа → энэ 7 хоног, буруу огноо → энэ сар
+        $this->assertSame('week', $this->actingAs($admin)->get('/admin?period=year')->viewData('period')['mode']);
+        $this->assertSame(0, $this->actingAs($admin)->get('/admin?period=year')->viewData('stats')['total']);
         $this->assertSame(2, $this->actingAs($admin)->get('/admin?period=month&date=abc')->viewData('stats')['total']);
+    }
+
+    public function test_admin_sees_kpi_cards_for_selected_period(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 14)->setTime(10, 0));
+        $type = RepairType::create(['name' => 'Скада']);
+        foreach (['new', 'closed', 'closed', 'postponed', 'returned'] as $status) {
+            $this->ticket(['repair_type_id' => $type->id])->forceFill(['status' => $status])->save();
+        }
+        $this->travelTo(now()->setDate(2026, 9, 10));
+        $this->ticket(['repair_type_id' => $type->id])->forceFill(['status' => 'closed'])->save();
+        $this->travelTo(now()->setDate(2026, 10, 14));
+
+        $admin = User::factory()->admin()->create();
+
+        // 7 хоног (анхдагч)
+        $response = $this->actingAs($admin)->get('/admin')->assertOk();
+        $week = $response->viewData('stats');
+        $this->assertSame([5, 2, 1, 1], [$week['total'], $week['closed'], $week['postponed'], $week['returned']]);
+        $response->assertSeeInOrder(['Нийт хүсэлт', '5', 'Хаасан', '2', '40%', 'Хойшлуулсан', '1', 'Буцаасан', '1'])
+            ->assertSee('href="'.e(route('tickets.index', ['status' => 'returned', 'from' => '2026-10-12', 'to' => '2026-10-18'])).'"', false);
+
+        // Өмнөх сар
+        $september = $this->actingAs($admin)->get('/admin?period=month&date=2026-09')->viewData('stats');
+        $this->assertSame([1, 1, 0, 0], [$september['total'], $september['closed'], $september['postponed'], $september['returned']]);
     }
 
     public function test_dashboard_filters_by_week(): void
@@ -233,12 +260,12 @@ class DashboardTest extends TestCase
         $response = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk();
 
         $this->assertSame(['SCADA сервер', 'Систем заагаагүй'], array_column($response->viewData('systems'), 'label'));
-        $this->assertContains('Инженер Бат', array_column($response->viewData('assignees'), 'label'));
-        $this->assertSame(1, collect($response->viewData('resolution'))->firstWhere('label', '1–3')['value']);
         $this->assertSame(1, $response->viewData('risk')['overdue']);
-        $this->assertSame(['arrived' => 2, 'closed' => 1, 'net' => 1, 'rate' => 50.0], $response->viewData('movement'));
-        $this->assertSame(1, collect($response->viewData('statuses'))->firstWhere('key', 'assigned')['value']);
 
-        $response->assertSee('Систем, төхөөрөмжөөр')->assertDontSee('Хугацааны эрсдэл')->assertDontSee('Дуудлагын хөдөлгөөн');
+        $response->assertSee('Засвар ангилал')->assertDontSee('Хугацааны эрсдэл')->assertDontSee('Дуудлагын хөдөлгөөн')
+            // Гүйцэтгэгчээр, шийдвэрлэсэн хугацаа, төлөвийн бүтцийн картуудыг хассан
+            ->assertDontSee('Гүйцэтгэгчээр')->assertDontSee('Шийдвэрлэсэн хугацаа')->assertDontSee('Төлөвийн бүтэц')
+            // Харьцуулалтын дээрх Ирсэн / Хаасан / Цэвэр өөрчлөлт / Шийдвэрлэлт хайрцгийг хассан
+            ->assertDontSee('Цэвэр өөрчлөлт')->assertDontSee('Шийдвэрлэлт');
     }
 }

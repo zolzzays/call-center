@@ -7,7 +7,7 @@
     <title>@hasSection('title')@yield('title') — @endif Диспетчерийн үндэсний төв</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Manrope:wght@800&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #2563eb;
@@ -52,7 +52,8 @@
             display: grid; place-items: center; flex-shrink: 0;
         }
         .brand-logo { height: 42px; width: auto; max-width: 64px; object-fit: contain; flex-shrink: 0; }
-        .brand-name { font-weight: 800; color: var(--navy); font-size: 15px; line-height: 1.25; }
+        /* Нэвтрэх хуудасны байгууллагын нэртэй ижил: Manrope, 800, хар хөх */
+        .brand-name { font-family: 'Manrope', system-ui, sans-serif; font-weight: 800; color: #0F2A55; font-size: 16px; line-height: 1.15; }
         .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
         .btn {
             display: inline-flex; align-items: center; justify-content: center;

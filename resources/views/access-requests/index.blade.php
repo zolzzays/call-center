@@ -50,6 +50,7 @@
             @if (\App\Models\AccessRequest::isAuditor(auth()->user()))
                 <a href="{{ route('access-requests.audit') }}" class="btn btn-ghost">Хяналт, аудит</a>
             @endif
+            <a href="{{ route('camera-requests.index') }}" class="btn btn-ghost">Камерын бичлэг</a>
             <a href="{{ route('access-requests.create') }}" class="btn">+ Хандах эрх хүсэх</a>
         </div>
     </div>

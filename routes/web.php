@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccessRequestController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CameraRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Settings\AccessRequestTypeController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Settings\RoleController;
 use App\Http\Controllers\Settings\SystemModuleController;
 use App\Http\Controllers\Settings\UserController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -46,6 +48,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/tickets/{ticket}/return', [TicketController::class, 'returnToReporter'])->name('tickets.return');
     Route::put('/tickets/{ticket}/resubmit', [TicketController::class, 'resubmit'])->name('tickets.resubmit');
 
+    // Хүсэлтийн тайлан (админ, гүйцэтгэгч)
+    Route::get('/reports/tickets', [TicketReportController::class, 'index'])->name('reports.tickets');
+    Route::get('/reports/tickets/export', [TicketReportController::class, 'export'])->name('reports.tickets.export');
+
     // МАБ-ын хандах эрхийн хүсэлт (audit нь {access_request}-ээс өмнө байна)
     Route::get('/access-requests/audit', [AccessRequestController::class, 'audit'])->name('access-requests.audit');
     Route::resource('access-requests', AccessRequestController::class)->only(['index', 'create', 'store', 'show']);
@@ -54,6 +60,12 @@ Route::middleware('auth')->group(function () {
     Route::put('/access-requests/{access_request}/approve', [AccessRequestController::class, 'approve'])->name('access-requests.approve');
     Route::put('/access-requests/{access_request}/reject', [AccessRequestController::class, 'reject'])->name('access-requests.reject');
     Route::put('/access-requests/{access_request}/grant', [AccessRequestController::class, 'grant'])->name('access-requests.grant');
+
+    // МАБ · Хяналтын камерын бичлэг шүүх хүсэлт (report нь {camera_request}-ээс өмнө байна)
+    Route::get('/camera-requests/report', [CameraRequestController::class, 'report'])->name('camera-requests.report');
+    Route::resource('camera-requests', CameraRequestController::class)->only(['index', 'create', 'store', 'show']);
+    Route::put('/camera-requests/{camera_request}/decide', [CameraRequestController::class, 'decide'])->name('camera-requests.decide');
+    Route::put('/camera-requests/{camera_request}/complete', [CameraRequestController::class, 'complete'])->name('camera-requests.complete');
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin', DashboardController::class)->name('admin.dashboard');
