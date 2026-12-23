@@ -47,8 +47,7 @@ class TicketTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/tickets/create')
             ->assertOk()
-            ->assertSee('Засварын дуудлага')
-            ->assertSee('Нэмэлт, өөрчлөлтийн хүсэлт')
+            ->assertSeeInOrder(['value="change"', 'Нэмэлт, өөрчлөлтийн хүсэлт', 'value="repair"', 'Засварын дуудлага'], false)
             ->assertSee('Програм хангамж')
             ->assertSee('dis.energy.mn')
             ->assertSee('Нэн яаралтай');
@@ -336,10 +335,15 @@ class TicketTest extends TestCase
         $engineer = User::factory()->assignee()->create(['name' => 'Инженер Сүх']);
         $regular = User::factory()->create();
 
-        $this->actingAs($admin)->get("/settings/repair-categories/{$this->system->id}/edit")
+        $html = $this->actingAs($admin)->get("/settings/repair-categories/{$this->system->id}/edit")
             ->assertOk()
             ->assertSee('Инженер Сүх')
-            ->assertDontSee($regular->name);
+            ->getContent();
+
+        // Гүйцэтгэгчийн сонголтод энгийн хэрэглэгч гарахгүй (системийн эзэмшигчийн сонголтод бүх ажилтан гарна)
+        $this->assertSame(1, preg_match('#<select[^>]*name="assignee_id".*?</select>#s', $html, $select));
+        $this->assertStringContainsString('Инженер Сүх', $select[0]);
+        $this->assertStringNotContainsString(e($regular->name), $select[0]);
 
         $base = ['repair_type_id' => $this->software->id, 'name' => $this->system->name, 'is_active' => '1'];
 

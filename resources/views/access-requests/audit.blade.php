@@ -26,15 +26,16 @@
     <div class="panel-head">
         <div>
             <h1>7. Тогтмол хяналт & аудит</h1>
-            <p>Идэвхтэй {{ $active->count() }} эрх@if ($needsReview) · <strong style="color:var(--danger)">{{ $needsReview }} нь {{ AccessRequest::REVIEW_DAYS }}+ хоног хянагдаагүй</strong>@endif</p>
+            <p>Идэвхтэй {{ $active->count() }} эрх@if ($needsReview) · <strong style="color:var(--danger)">{{ $needsReview }} нь хянах хугацаа хэтэрсэн</strong> @endif @if ($emergencyPending) · <strong style="color:var(--danger)">{{ $emergencyPending }} яаралтай эрхэд дараах хяналт хийгээгүй</strong> @endif</p>
         </div>
         <a href="{{ route('access-requests.index') }}" class="btn btn-ghost">← МАБ хүсэлтүүд</a>
     </div>
     <ul class="rules">
-        <li>{{ AccessRequest::REVIEW_DAYS }} хоног хянагдаагүй эрхийг шалгаж, идэвхгүй бол цуцална. Өдөр бүр МАБ инженерт жагсаалт мэйлээр очно.</li>
+        <li>Энгийн эрхийг хагас жил, админ болон давуу эрхийг улирал тутам хянана (журмын 7.2). Хугацаа хэтэрсэн эрхийн жагсаалт өдөр бүр МАБ-ын инженерт мэйлээр очно.</li>
+        <li>60 хоногоос дээш хандаагүй хэрэглэгчийн эрхийг шалгаж, шаардлагагүй бол түдгэлзүүлнэ (7.5). Яаралтай эрхэд дараах хяналт хийнэ (4.6).</li>
         <li>{{ AccessRequest::PASSWORD_MONTHS }} сар тутам хэрэглэгчид нууц үг солих сануулга автоматаар очно.</li>
         <li>Хэрэглэгч ажлаас гарсан (идэвхгүй болгосон) эсвэл өөр алба, хэлтэс рүү шилжсэн үед эрх шууд автоматаар цуцлагдана.</li>
-        <li>Дуусах огноо өнгөрсөн эрх автоматаар цуцлагдана. Цуцлах бүрт системийн инженерт системээс хаахаар мэйл очно.</li>
+        <li>Дуусах хугацаа өнгөрсөн эрх автоматаар цуцлагдана. Цуцлах, түдгэлзүүлэх бүрт систем хариуцсан ажилтанд системээс хаахаар мэйл очно.</li>
     </ul>
 
     <div class="table-wrap">
@@ -60,7 +61,7 @@
                         <td class="nowrap">{{ $r->granted_at?->format('Y-m-d') }}</td>
                         <td class="nowrap">
                             {{ ($r->last_reviewed_at ?? $r->granted_at)?->format('Y-m-d') }}
-                            @if ($r->needsReview()) <span class="flag">{{ AccessRequest::REVIEW_DAYS }}+ хоног</span> @else <span class="sub ok">Хэвийн</span> @endif
+                            @if ($r->needsReview()) <span class="flag">{{ $r->isPrivileged() ? 'Улирал' : 'Хагас жил' }} хэтэрсэн</span> @else <span class="sub ok">Хэвийн</span> @endif
                         </td>
                         <td class="nowrap">
                             <form method="POST" action="{{ route('access-requests.review', $r) }}" class="inline-form">
@@ -68,7 +69,7 @@
                                 @method('PUT')
                                 <button type="submit" class="btn btn-ghost btn-sm">Хянасан</button>
                             </form>
-                            <a href="{{ route('access-requests.show', $r) }}#revoke_reason" class="btn btn-ghost btn-sm">Цуцлах…</a>
+                            <a href="{{ route('access-requests.show', $r) }}#revoke_reason" class="btn btn-ghost btn-sm">Түдгэлзүүлэх / цуцлах…</a>
                         </td>
                     </tr>
                 @empty

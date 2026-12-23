@@ -29,6 +29,14 @@ class AccessRequestTypeController extends LookupController
     {
         return [
             'name' => ['label' => 'Нэр', 'type' => 'text', 'list' => true],
+            'action' => [
+                'label' => 'Гүйцэтгэлийн үйлдэл',
+                'type' => 'select',
+                'list' => true,
+                'display' => 'action_label',
+                'hint' => 'Систем хариуцсан ажилтны гүйцэтгэлд анхдагчаар сонгогдох үйлдэл.',
+                'options' => fn () => collect(AccessRequestType::ACTIONS),
+            ],
             'description' => ['label' => 'Тайлбар', 'type' => 'textarea', 'list' => true],
             'is_active' => ['label' => 'Идэвхтэй', 'type' => 'checkbox', 'list' => true],
         ];
@@ -38,6 +46,7 @@ class AccessRequestTypeController extends LookupController
     {
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('access_request_types', 'name')->ignore($item)],
+            'action' => ['required', Rule::in(array_keys(AccessRequestType::ACTIONS))],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }

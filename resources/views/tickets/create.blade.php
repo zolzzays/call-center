@@ -152,7 +152,8 @@
                 </div>
                 <div class="field">
                     <div class="choice-group" role="radiogroup" aria-label="Төрөл">
-                        @foreach (\App\Models\Ticket::TYPES as $value => $label)
+                        {{-- «Нэмэлт, өөрчлөлтийн хүсэлт» эхэнд --}}
+                        @foreach (['change' => \App\Models\Ticket::TYPES['change']] + \App\Models\Ticket::TYPES as $value => $label)
                             <label class="choice">
                                 <input type="radio" name="type" value="{{ $value }}" @checked(old('type', 'repair') === $value) required>
                                 <span class="choice-icon">

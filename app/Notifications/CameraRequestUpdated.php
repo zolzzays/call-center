@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\CameraRequest;
+use App\Notifications\Concerns\InApp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,27 +16,15 @@ use Illuminate\Support\Str;
  */
 class CameraRequestUpdated extends Notification
 {
-    use Queueable;
+    use InApp, Queueable;
 
     public function __construct(public CameraRequest $request, public string $event) {}
-
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
         $r = $this->request->loadMissing(['user', 'decider', 'executor']);
 
-        [$subject, $intro] = match ($this->event) {
-            'pending' => ['шийдвэр гаргана уу', 'Хяналтын камерын бичлэг шүүх хүсэлт ирлээ. Зөвшөөрөх эсэхийг шийдвэрлэнэ үү.'],
-            'execute' => ['зөвшөөрөгдлөө, бичлэг шүүнэ үү', 'Гүйцэтгэх захирал камерын бичлэг шүүх хүсэлтийг ЗӨВШӨӨРЛӨӨ. Бичлэгийг шүүж, мэдээлэл олгоод гүйцэтгэлийг тэмдэглэнэ үү.'],
-            'rejected_info' => ['татгалзлаа', 'Гүйцэтгэх захирал камерын бичлэг шүүх хүсэлтийг ТАТГАЛЗЛАА. Гүйцэтгэл хийх шаардлагагүй.'],
-            'approved' => ['зөвшөөрөгдлөө', 'Таны камерын бичлэг шүүх хүсэлтийг Гүйцэтгэх захирал зөвшөөрлөө. Системийн админ инженер бичлэгийг шүүж олгоно.'],
-            'rejected' => ['татгалзлаа', 'Таны камерын бичлэг шүүх хүсэлтийг татгалзлаа.'],
-            'completed' => ['гүйцэтгэгдлээ', 'Таны камерын бичлэг шүүх хүсэлт гүйцэтгэгдлээ.'],
-        };
+        [$subject, $intro] = $this->headline();
 
         $mail = (new MailMessage)
             ->subject("{$r->number} — камерын бичлэг {$subject}")
@@ -64,5 +53,33 @@ class CameraRequestUpdated extends Notification
         return $mail
             ->action('Хүсэлтийг харах', route('camera-requests.show', $r))
             ->salutation('Диспетчерийн үндэсний төв');
+    }
+
+    /** @return array{0: string, 1: string} [гарчиг, тайлбар] */
+    private function headline(): array
+    {
+        return match ($this->event) {
+            'pending' => ['шийдвэр гаргана уу', 'Хяналтын камерын бичлэг шүүх хүсэлт ирлээ. Зөвшөөрөх эсэхийг шийдвэрлэнэ үү.'],
+            'execute' => ['зөвшөөрөгдлөө, бичлэг шүүнэ үү', 'Гүйцэтгэх захирал камерын бичлэг шүүх хүсэлтийг ЗӨВШӨӨРЛӨӨ. Бичлэгийг шүүж, мэдээлэл олгоод гүйцэтгэлийг тэмдэглэнэ үү.'],
+            'rejected_info' => ['татгалзлаа', 'Гүйцэтгэх захирал камерын бичлэг шүүх хүсэлтийг ТАТГАЛЗЛАА. Гүйцэтгэл хийх шаардлагагүй.'],
+            'approved' => ['зөвшөөрөгдлөө', 'Таны камерын бичлэг шүүх хүсэлтийг Гүйцэтгэх захирал зөвшөөрлөө. Системийн админ инженер бичлэгийг шүүж олгоно.'],
+            'rejected' => ['татгалзлаа', 'Таны камерын бичлэг шүүх хүсэлтийг татгалзлаа.'],
+            'completed' => ['гүйцэтгэгдлээ', 'Таны камерын бичлэг шүүх хүсэлт гүйцэтгэгдлээ.'],
+        };
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        $r = $this->request;
+        [$subject, $intro] = $this->headline();
+
+        return [
+            'kind' => 'camera',
+            'request_id' => $r->id,
+            'event' => $this->event,
+            'title' => "{$r->number} — камерын бичлэг {$subject}",
+            'body' => $intro.' · '.$r->locationLabel(),
+            'url' => route('camera-requests.show', $r),
+        ];
     }
 }

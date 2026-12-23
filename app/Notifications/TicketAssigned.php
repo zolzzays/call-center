@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Ticket;
+use App\Notifications\Concerns\InApp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -10,14 +11,9 @@ use Illuminate\Notifications\Notification;
 /** Гүйцэтгэгчид шинэ дуудлага хуваарилагдсаныг мэйлээр мэдэгдэнэ */
 class TicketAssigned extends Notification
 {
-    use Queueable;
+    use InApp, Queueable;
 
     public function __construct(public Ticket $ticket) {}
-
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
@@ -39,5 +35,17 @@ class TicketAssigned extends Notification
             ->lineIf($ticket->co_assignee_id !== null, '**Гүйцэтгэгчид:** '.$ticket->assigneeNames().' (хамтран хариуцна)')
             ->action('Дуудлагыг харах', route('tickets.show', $ticket))
             ->salutation('Диспетчерийн үндэсний төв');
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        $ticket = $this->ticket->loadMissing('user');
+
+        return [
+            'kind' => 'ticket',
+            'title' => "№{$ticket->number} — танд шинэ {$ticket->typeLabel()} хуваарилагдлаа",
+            'body' => '['.$ticket->urgencyLabel().'] '.$ticket->user?->name.': '.\Illuminate\Support\Str::limit($ticket->description, 140),
+            'url' => route('tickets.show', $ticket),
+        ];
     }
 }

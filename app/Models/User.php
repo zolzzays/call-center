@@ -63,6 +63,16 @@ class User extends Authenticatable
      */
     protected static function booted(): void
     {
+        // Шинээр томилогдсон батлагч, гүйцэтгэгч өөр дээр нь хүлээгдэж буй хүсэлтүүдийн мэдэгдлийг авна
+        static::saved(function (User $user) {
+            if ($user->wasRecentlyCreated || $user->wasChanged(['position_id', 'department_id', 'is_active'])) {
+                rescue(fn () => AccessRequest::notifyNewApprover($user));
+                rescue(fn () => AccessRequest::notifyExecutor($user));
+                rescue(fn () => CameraRequest::notifyNewDecider($user));
+                rescue(fn () => CameraRequest::notifyNewExecutor($user));
+            }
+        });
+
         static::updated(function (User $user) {
             $reason = match (true) {
                 $user->wasChanged('is_active') && ! $user->is_active => AccessRequest::REVOKE_REASONS['left'].' (хэрэглэгч идэвхгүй болсон)',

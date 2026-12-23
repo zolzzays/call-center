@@ -165,6 +165,52 @@
     .pagination li.disabled > span { color: #9aa4b2; background: #f5f7fa; cursor: not-allowed; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
+    /* Мэдэгдлийн хонх */
+    .ntf { position: relative; }
+    .ntf-btn {
+        position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+        border-radius: 10px; border: 0; background: transparent; color: var(--navy); cursor: pointer;
+    }
+    .ntf-btn:hover, .ntf.open .ntf-btn { background: #f1f5fa; }
+    .ntf-count {
+        position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+        background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+        box-shadow: 0 0 0 2px #fff;
+    }
+    .ntf-count[hidden] { display: none; }
+    .ntf-panel {
+        display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 380px; max-width: calc(100vw - 32px);
+        background: #fff; border: 1px solid var(--card-border); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 42, 51, .16);
+        overflow: hidden;
+    }
+    .ntf.open .ntf-panel { display: block; }
+    .ntf-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e8edf3; }
+    .ntf-head strong { color: var(--navy); font-size: 15px; }
+    .ntf-head button { border: 0; background: none; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+    .ntf-list { max-height: 420px; overflow-y: auto; }
+    .ntf-item { display: flex; gap: 10px; padding: 12px 16px; text-decoration: none; color: var(--text); border-bottom: 1px solid #f0f3f7; }
+    .ntf-item:hover { background: #f8fafc; }
+    .ntf-item.unread { background: #f2f7ff; }
+    .ntf-item.unread:hover { background: #e9f1ff; }
+    .ntf-dot { flex-shrink: 0; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #c3ccd6; }
+    .ntf-item.unread .ntf-dot { background: var(--primary); }
+    .ntf-item.unread .ntf-dot.ntf-camera { background: var(--chart-2); }
+    .ntf-item.unread .ntf-dot.ntf-ticket { background: var(--chart-1); }
+    .ntf-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ntf-text strong { font-size: 14px; font-weight: 600; color: var(--navy); }
+    .ntf-item.unread .ntf-text strong { font-weight: 800; }
+    .ntf-body { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ntf-text small { font-size: 12px; color: #8a96a0; }
+    .ntf-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+    .ntf-foot { display: block; padding: 11px 16px; text-align: center; font-size: 13px; font-weight: 600; text-decoration: none; border-top: 1px solid #e8edf3; }
+    .ntf-toast {
+        position: fixed; right: 20px; bottom: 20px; z-index: 40; max-width: 360px; padding: 14px 16px; border-radius: 12px;
+        background: var(--navy); color: #fff; box-shadow: 0 12px 32px rgba(15, 42, 51, .28); text-decoration: none;
+        font-size: 14px; line-height: 1.4; transform: translateY(16px); opacity: 0; transition: opacity .2s, transform .2s;
+    }
+    .ntf-toast.show { transform: none; opacity: 1; }
+    .ntf-toast small { display: block; color: #b9c7cf; font-size: 12px; margin-bottom: 2px; }
+
     @media (max-width: 900px) {
         .sidebar { position: fixed; left: 0; top: 0; z-index: 20; transform: translateX(-100%); transition: transform .2s; }
         .shell.nav-open .sidebar { transform: none; }
@@ -173,6 +219,7 @@
         .topbar { padding: 0 16px; }
         .topbar h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .topbar-user .badge { display: none; }
+        .ntf-panel { position: fixed; left: 16px; right: 16px; top: 64px; width: auto; max-width: none; }
         .container { padding: 20px 16px; }
         .toolbar .input { width: 100%; }
         .grid-2 { grid-template-columns: 1fr; }
@@ -193,12 +240,22 @@
         'settings.repair-types' => 'Засвар төрөл',
         'settings.repair-categories' => 'Засвар ангилал',
         'settings.system-modules' => 'Системийн модуль',
-        'settings.access-types' => 'Эрхийн төрөл',
+        'settings.access-types' => 'Хандах эрхийн түвшин',
         'settings.access-request-types' => 'Хүсэлтийн төрөл',
     ];
     $settingsOpen = request()->routeIs('settings.*');
     // МАБ-ын хандах эрхийн хүсэлтээс энэ хэрэглэгчийн батлах ёстой нь
     $mabAwaiting = \App\Models\AccessRequest::awaiting($user)->count() + \App\Models\CameraRequest::awaiting($user)->count();
+    $mabMenu = ['access-requests' => 'Хандах эрхийн хүсэлт', 'camera-requests' => 'Камерын бичлэг'];
+    if (\App\Models\Asset::canView($user)) {
+        $mabMenu['assets'] = 'Хөрөнгийн бүртгэл';
+    }
+    if (\App\Models\SystemAccount::canView($user)) {
+        $mabMenu['system-accounts'] = 'Хэрэглэгчийн бүртгэл';
+    }
+    $mabOpen = request()->routeIs('access-requests.*', 'camera-requests.*', 'assets.*', 'system-accounts.*');
+    // «Хэрэглэгч» эрхтэй хүнд МАБ цэс харагдахгүй; албан тушаалаар МАБ-ын үүрэгтэй эсвэл батлах хүсэлттэй бол харагдана
+    $showMab = ! $user->hasRole(\App\Models\Role::USER) || $user->position?->access_role || $mabAwaiting > 0;
 @endphp
 
 @section('content')
@@ -226,11 +283,21 @@
                     Тайлан
                 </a>
             @endif
-            <a href="{{ route('access-requests.index') }}" class="nav-item {{ request()->routeIs('access-requests.*', 'camera-requests.*') ? 'active' : '' }}">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                МАБ
-                @if ($mabAwaiting > 0) <span class="nav-count" title="Батлах хүсэлт">{{ $mabAwaiting }}</span> @endif
-            </a>
+            @if ($showMab)
+            <div class="nav-group {{ $mabOpen ? 'open' : '' }}">
+                <button type="button" class="nav-item {{ $mabOpen ? 'parent-active' : '' }}" data-nav-toggle aria-expanded="{{ $mabOpen ? 'true' : 'false' }}" aria-controls="mabMenu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    МАБ
+                    @if ($mabAwaiting > 0) <span class="nav-count" title="Батлах хүсэлт">{{ $mabAwaiting }}</span> @endif
+                    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" @if ($mabAwaiting > 0) style="margin-left:6px" @endif><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="submenu" id="mabMenu">
+                    @foreach ($mabMenu as $route => $label)
+                        <a href="{{ route($route.'.index') }}" class="{{ request()->routeIs($route.'.*') ? 'active' : '' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
 
             @if ($user->isAdmin())
                 <div class="nav-group {{ $settingsOpen ? 'open' : '' }}">
@@ -258,6 +325,29 @@
             <h2>@yield('title')</h2>
 
             <div class="topbar-user">
+                @php
+                    $unreadCount = $user->unreadNotifications()->count();
+                    $latestNotifications = $user->notifications()->limit(8)->get();
+                @endphp
+                <div class="ntf" id="ntf" data-feed="{{ route('notifications.feed') }}" data-latest="{{ $latestNotifications->first()?->id }}">
+                    <button type="button" class="ntf-btn" id="ntfBtn" aria-haspopup="true" aria-expanded="false" aria-label="Мэдэгдэл">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                        <span class="ntf-count" id="ntfCount" @if (! $unreadCount) hidden @endif>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                    </button>
+                    <div class="ntf-panel" role="menu">
+                        <div class="ntf-head">
+                            <strong>Мэдэгдэл</strong>
+                            <form method="POST" action="{{ route('notifications.read-all') }}">
+                                @csrf
+                                <button type="submit">Бүгдийг уншсан</button>
+                            </form>
+                        </div>
+                        <div class="ntf-list" id="ntfList">
+                            @include('notifications._list', ['items' => $latestNotifications])
+                        </div>
+                        <a href="{{ route('notifications.index') }}" class="ntf-foot">Бүх мэдэгдлийг харах</a>
+                    </div>
+                </div>
                 <a href="{{ route('profile') }}" class="who {{ request()->routeIs('profile*') ? 'active' : '' }}" title="Миний профайл">
                     <span class="who-text">
                         <strong>{{ $user->name }}</strong>
@@ -299,6 +389,55 @@
                 toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             });
         });
+
+        // Мэдэгдлийн хонх: нээх/хаах, 30 сек тутам шинэ мэдэгдэл шалгах
+        const ntf = document.getElementById('ntf');
+        if (ntf) {
+            const btn = document.getElementById('ntfBtn');
+            const count = document.getElementById('ntfCount');
+            const list = document.getElementById('ntfList');
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const open = ntf.classList.toggle('open');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            document.addEventListener('click', (e) => {
+                if (!ntf.contains(e.target)) { ntf.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ntf.classList.remove('open'); });
+
+            const toast = (item) => {
+                if (!item) return;
+                const el = document.createElement('a');
+                el.className = 'ntf-toast';
+                el.href = item.getAttribute('href');
+                el.innerHTML = '<small>Шинэ мэдэгдэл</small>';
+                el.appendChild(document.createTextNode(item.querySelector('strong').textContent));
+                document.body.appendChild(el);
+                requestAnimationFrame(() => el.classList.add('show'));
+                setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 8000);
+            };
+
+            const poll = () => {
+                if (document.hidden) return;
+                fetch(ntf.dataset.feed, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then((r) => r.ok ? r.json() : null)
+                    .then((d) => {
+                        if (!d) return;
+                        count.hidden = d.count === 0;
+                        count.textContent = d.count > 99 ? '99+' : d.count;
+                        list.innerHTML = d.html;
+                        if (d.latest && d.latest !== ntf.dataset.latest) {
+                            ntf.dataset.latest = d.latest;
+                            toast(list.querySelector('.ntf-item.unread'));
+                        }
+                        document.title = (d.count ? '(' + d.count + ') ' : '') + document.title.replace(/^\(\d+\+?\) /, '');
+                    })
+                    .catch(() => {});
+            };
+            setInterval(poll, 30000);
+            document.addEventListener('visibilitychange', poll);
+        }
 
         document.querySelectorAll('form[data-confirm]').forEach((form) => {
             form.addEventListener('submit', (e) => {

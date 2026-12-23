@@ -14,11 +14,11 @@ Artisan::command('inspire', function () {
  * МАБ: тогтмол хяналт (өдөр бүр)
  *  - дуусах огноо өнгөрсөн эрхийг цуцлах
  *  - 6 сар тутам нууц үг солих сануулга
- *  - 60 хоног хянагдаагүй идэвхтэй эрхийн жагсаалтыг МАБ инженерт илгээх
+ *  - тогтмол хяналтын хугацаа (энгийн эрх хагас жил, админ/давуу эрх улирал) хэтэрсэн эрхийн жагсаалтыг МАБ-ын инженерт илгээх
  */
 Artisan::command('access:monitor', function () {
-    $expired = AccessRequest::where('status', 'granted')->whereDate('ends_on', '<', today())->get();
-    $expired->each(fn (AccessRequest $r) => $r->revoke(null, 'Эрхийн хугацаа '.$r->ends_on->format('Y-m-d').'-нд дууссан', 'expired'));
+    $expired = AccessRequest::where('status', 'granted')->whereNotNull('ends_on')->where('ends_on', '<', now())->get();
+    $expired->each(fn (AccessRequest $r) => $r->revoke(null, 'Эрхийн хугацаа '.$r->ends_on->format('Y-m-d H:i').'-д дууссан', 'expired'));
 
     $cutoff = now()->subMonths(AccessRequest::PASSWORD_MONTHS);
     $reminders = AccessRequest::where('status', 'granted')
@@ -27,16 +27,14 @@ Artisan::command('access:monitor', function () {
         ->get();
     $reminders->each->remindPassword();
 
-    $stale = AccessRequest::where('status', 'granted')->with('user')->get()->filter->needsReview()->values();
+    $stale = AccessRequest::where('status', 'granted')->with(['user', 'accessType'])->get()->filter->needsReview()->values();
     if ($stale->isNotEmpty()) {
         foreach (AccessRequest::staff('security') as $engineer) {
-            if (filled($engineer->email)) {
-                rescue(fn () => $engineer->notify(new AccessReviewDigest($stale)));
-            }
+            rescue(fn () => $engineer->notify(new AccessReviewDigest($stale)));
         }
     }
 
-    $this->info("Хугацаа дууссан: {$expired->count()}, нууц үгийн сануулга: {$reminders->count()}, 60+ хоног хянагдаагүй: {$stale->count()}");
+    $this->info("Хугацаа дууссан: {$expired->count()}, нууц үгийн сануулга: {$reminders->count()}, хяналтын хугацаа хэтэрсэн: {$stale->count()}");
 })->purpose('МАБ-ын хандах эрхийн тогтмол хяналт');
 
 Schedule::command('access:monitor')->dailyAt('08:00');

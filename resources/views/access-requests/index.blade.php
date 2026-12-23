@@ -24,10 +24,11 @@
     .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
     .nowrap { white-space: nowrap; }
     .st { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #eef2f7; color: var(--navy); white-space: nowrap; }
-    .st-pending_head, .st-pending_security, .st-pending_chief { background: #fff7e6; color: #b45309; }
+    .st-pending_head, .st-pending_security, .st-pending_security_head, .st-pending_chief { background: #fff7e6; color: #b45309; }
+    .st-suspended { background: #fff1e6; color: #c2410c; }
     .st-approved { background: #e8f0fe; color: var(--primary); }
     .st-granted { background: #e7f5ec; color: var(--excel); }
-    .st-rejected, .st-revoked, .st-expired { background: var(--danger-bg); color: var(--danger); }
+    .st-rejected, .st-returned, .st-revoked, .st-expired, .st-failed { background: var(--danger-bg); color: var(--danger); }
     .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
 @endsection
 
@@ -44,7 +45,7 @@
     <div class="panel-head">
         <div>
             <h1>МАБ · Хандах эрхийн хүсэлт</h1>
-            <p>Систем, нөөцөд хандах эрх хүсэх. Нэгжийн удирдлага → МАБ инженер → Ерөнхий диспетчер батлаад системийн инженер эрх үүсгэж олгоно. МАБ инженер тогтмол хянана.</p>
+            <p>Мэдээллийн аюулгүй байдлын хандах эрхийн журмын дагуу: Нэгжийн удирдлага → МАБ-ын инженер → МАБ нэгжийн удирдлага → Ерөнхий диспетчер батлаад систем хариуцсан ажилтан гүйцэтгэнэ. МАБ тогтмол хянана.</p>
         </div>
         <div class="toolbar">
             @if (\App\Models\AccessRequest::isAuditor(auth()->user()))
@@ -73,7 +74,7 @@
                     <th>Хүсэгч</th>
                     <th>Хүсэлтийн төрөл</th>
                     <th>Системийн нэр</th>
-                    <th>Эрх</th>
+                    <th>Эрхийн түвшин</th>
                     <th>Хугацаа</th>
                     <th>Төлөв</th>
                     <th>Илгээсэн</th>
@@ -86,7 +87,7 @@
                         <td>{{ $r->user?->name ?? '—' }}<span class="sub">{{ $r->user?->department?->name }}</span></td>
                         <td>{{ $r->requestTypeLabel() }}</td>
                         <td>{{ $r->system }}@if ($r->modules_count) <span class="sub">{{ $r->modules_count }} модуль</span>@endif</td>
-                        <td class="nowrap">{{ $r->accessTypeLabel() }}</td>
+                        <td class="nowrap">{{ $r->accessTypeLabel() }}<span class="sub">{{ $r->requestTypeLabel() }}</span></td>
                         <td class="nowrap">{{ $r->periodLabel() }}</td>
                         <td><span class="st st-{{ $r->status }}">{{ $r->statusLabel() }}</span></td>
                         <td class="nowrap">{{ $r->created_at->format('Y-m-d H:i') }}</td>

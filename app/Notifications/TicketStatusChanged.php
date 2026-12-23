@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Ticket;
+use App\Notifications\Concerns\InApp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -11,26 +12,16 @@ use Illuminate\Support\Str;
 /** Илгээгчид дуудлага хаагдсан, хойшлогдсон эсвэл буцаагдсаныг мэйлээр мэдэгдэнэ */
 class TicketStatusChanged extends Notification
 {
-    use Queueable;
+    use InApp, Queueable;
 
     public function __construct(public Ticket $ticket) {}
-
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
-    }
 
     public function toMail(object $notifiable): MailMessage
     {
         $ticket = $this->ticket->loadMissing(['assignee', 'coAssignee', 'handler']);
         $closed = $ticket->isClosed();
         $returned = $ticket->isReturned();
-
-        $what = match (true) {
-            $closed => 'шийдвэрлэгдэж хаагдлаа',
-            $returned => 'тодруулга авахаар танд буцаагдлаа',
-            default => 'хойшлогдлоо',
-        };
+        $what = $this->what();
 
         $mail = (new MailMessage)
             ->subject("№{$ticket->number} — {$what}")
@@ -53,5 +44,26 @@ class TicketStatusChanged extends Notification
             ->line('**Гүйцэтгэгч:** '.($ticket->assigneeDisplay() ?: '—'))
             ->action('Дуудлагыг харах', route('tickets.show', $ticket))
             ->salutation('Диспетчерийн үндэсний төв');
+    }
+
+    private function what(): string
+    {
+        return match (true) {
+            $this->ticket->isClosed() => 'шийдвэрлэгдэж хаагдлаа',
+            $this->ticket->isReturned() => 'тодруулга авахаар танд буцаагдлаа',
+            default => 'хойшлогдлоо',
+        };
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        $ticket = $this->ticket;
+
+        return [
+            'kind' => 'ticket',
+            'title' => "№{$ticket->number} — {$this->what()}",
+            'body' => $ticket->isClosed() ? Str::limit((string) $ticket->resolution, 140) : $ticket->typeLabel(),
+            'url' => route('tickets.show', $ticket),
+        ];
     }
 }

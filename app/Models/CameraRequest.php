@@ -82,6 +82,38 @@ class CameraRequest extends Model
         return AccessRequest::staff('director');
     }
 
+    /** Шинээр томилогдсон Гүйцэтгэх захиралд шийдвэр хүлээж буй хүсэлтүүдийг мэдэгдэнэ (давхардуулахгүй) */
+    public static function notifyNewDecider(User $user): void
+    {
+        if ($user->is_active === false || ! self::canDecide($user)) {
+            return;
+        }
+
+        $sent = $user->notifications()->where('type', CameraRequestUpdated::class)->get()
+            ->filter(fn ($n) => ($n->data['event'] ?? null) === 'pending')
+            ->pluck('data.request_id')
+            ->all();
+
+        self::where('status', 'pending')->where('user_id', '!=', $user->id)->whereNotIn('id', $sent)->get()
+            ->each(fn (self $r) => $r->notify([$user], 'pending'));
+    }
+
+    /** Шинээр томилогдсон системийн админ инженерт зөвшөөрөгдөөд бичлэг шүүх хүлээж буй хүсэлтүүдийг мэдэгдэнэ */
+    public static function notifyNewExecutor(User $user): void
+    {
+        if ($user->is_active === false || $user->position?->access_role !== 'system') {
+            return;
+        }
+
+        $sent = $user->notifications()->where('type', CameraRequestUpdated::class)->get()
+            ->filter(fn ($n) => ($n->data['event'] ?? null) === 'execute')
+            ->pluck('data.request_id')
+            ->all();
+
+        self::where('status', 'approved')->where('user_id', '!=', $user->id)->whereNotIn('id', $sent)->get()
+            ->each(fn (self $r) => $r->notify([$user], 'execute'));
+    }
+
     public static function canDecide(User $user): bool
     {
         return $user->position?->access_role === 'director';
@@ -166,11 +198,11 @@ class CameraRequest extends Model
         $this->notify([$this->user], 'completed');
     }
 
-    /** Мэйл илгээж чадаагүй ч үйлдлийг зогсоохгүй */
+    /** Системийн мэдэгдэл + мэйл (и-мэйлтэй бол). Илгээж чадаагүй ч үйлдлийг зогсоохгүй */
     private function notify(iterable $users, string $event): void
     {
         foreach ($users as $user) {
-            if (! $user || blank($user->email)) {
+            if (! $user) {
                 continue;
             }
             try {

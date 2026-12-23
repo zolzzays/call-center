@@ -231,17 +231,13 @@ class Ticket extends Model
         }
     }
 
-    /** Мэйл илгээж чадаагүй ч үйлдлийг зогсоохгүй */
+    /** Системийн мэдэгдэл + мэйл (и-мэйлтэй бол). Мэйл очсон эсэхийг буцаана; алдаа үйлдлийг зогсоохгүй */
     private static function notifySafely(User $user, Notification $notification): bool
     {
-        if (blank($user->email)) {
-            return false;
-        }
-
         try {
             $user->notify($notification);
 
-            return true;
+            return filled($user->email);
         } catch (\Throwable $e) {
             report($e);
 

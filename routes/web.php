@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AccessRequestController;
+use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CameraRequestController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Settings\AccessRequestTypeController;
 use App\Http\Controllers\Settings\AccessTypeController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Settings\RepairTypeController;
 use App\Http\Controllers\Settings\RoleController;
 use App\Http\Controllers\Settings\SystemModuleController;
 use App\Http\Controllers\Settings\UserController;
+use App\Http\Controllers\SystemAccountController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketReportController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +38,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Системийн мэдэгдэл (хонх)
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'updateProfile'])->name('profile.update');
@@ -59,7 +68,17 @@ Route::middleware('auth')->group(function () {
     Route::put('/access-requests/{access_request}/revoke', [AccessRequestController::class, 'revoke'])->name('access-requests.revoke');
     Route::put('/access-requests/{access_request}/approve', [AccessRequestController::class, 'approve'])->name('access-requests.approve');
     Route::put('/access-requests/{access_request}/reject', [AccessRequestController::class, 'reject'])->name('access-requests.reject');
-    Route::put('/access-requests/{access_request}/grant', [AccessRequestController::class, 'grant'])->name('access-requests.grant');
+    Route::put('/access-requests/{access_request}/execute', [AccessRequestController::class, 'execute'])->name('access-requests.execute');
+    Route::put('/access-requests/{access_request}/post-review', [AccessRequestController::class, 'postReview'])->name('access-requests.post-review');
+
+    // МАБ · Хөрөнгийн бүртгэл (export нь {asset}-ээс өмнө байна)
+    Route::get('/assets/export', [AssetController::class, 'export'])->name('assets.export');
+    Route::resource('assets', AssetController::class)->except(['show']);
+
+    // МАБ · Хэрэглэгчийн бүртгэл (систем бүрийн данс, Excel-ээр оруулах)
+    Route::get('/system-accounts/template', [SystemAccountController::class, 'template'])->name('system-accounts.template');
+    Route::post('/system-accounts/import', [SystemAccountController::class, 'import'])->name('system-accounts.import');
+    Route::resource('system-accounts', SystemAccountController::class)->except(['show']);
 
     // МАБ · Хяналтын камерын бичлэг шүүх хүсэлт (report нь {camera_request}-ээс өмнө байна)
     Route::get('/camera-requests/report', [CameraRequestController::class, 'report'])->name('camera-requests.report');
